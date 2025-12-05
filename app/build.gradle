@@ -1,0 +1,95 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'de.undercouch.download'
+    id 'kotlin-kapt'
+}
+
+android {
+    namespace 'com.example.asymmetriesapp'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.example.asymmetriesapp"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+    buildFeatures {
+        viewBinding true
+    }
+}
+
+dependencies {
+    // Kotlin lang
+    implementation 'androidx.core:core-ktx:1.8.0'
+    implementation(libs.kotlin.stdlib)
+
+    // Database
+    implementation libs.androidx.room.ktx
+    implementation libs.androidx.room.runtime.android
+    implementation libs.core.ktx
+    implementation libs.core.ktx
+    kapt('androidx.room:room-compiler:2.8.2')
+    androidTestImplementation 'androidx.test:rules:1.5.0'
+
+    // App compat and UI things
+    implementation libs.androidx.appcompat.v151
+    implementation libs.material
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'androidx.fragment:fragment-ktx:1.5.4'
+    implementation libs.androidx.ui.graphics.android
+    implementation libs.androidx.ui.text.android
+    implementation libs.material3.android
+    implementation libs.androidx.foundation.android
+    implementation libs.androidx.runtime.android
+    implementation libs.androidx.room.runtime.android
+    implementation libs.androidx.media3.common.ktx
+
+    // Navigation library
+    def nav_version = "2.5.3"
+    implementation "androidx.navigation:navigation-fragment-ktx:$nav_version"
+    implementation "androidx.navigation:navigation-ui-ktx:$nav_version"
+
+    // CameraX core library
+    implementation libs.androidx.camera.core
+    implementation libs.androidx.camera.camera2.v150
+    implementation libs.androidx.camera.lifecycle.v150
+    implementation libs.androidx.camera.view.v150
+    implementation libs.androidx.camera.video
+    implementation libs.androidx.camera.extensions
+
+    implementation libs.pose.detection.v1800beta5
+    implementation libs.tasks.vision.v01029
+
+    // WindowManager
+    implementation 'androidx.window:window:1.5.0'
+
+    // Unit testing
+    testImplementation libs.junit
+
+    // Instrumented testing
+    androidTestImplementation libs.androidx.junit.v113
+    androidTestImplementation libs.androidx.espresso.core.v340
+}

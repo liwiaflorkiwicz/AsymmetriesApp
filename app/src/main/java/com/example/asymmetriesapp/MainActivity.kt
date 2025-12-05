@@ -151,6 +151,52 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // Calculate FPS and Latency
+    private var frameCounter = 0
+    private var totalLatencyAccumulator = 0L // accumulating latency to calculate average
+    private var lastStatTimestamp = System.currentTimeMillis()
+    private var perfStatsFile: File? = null // File to save FPS/Latency data
+
+    /**
+     * Accumulates frames and latency, logs to Logcat,
+     * and saves to CSV if recording is active.
+     */
+    private fun updatePerformanceStats(currentFrameLatencyMs: Long) {
+        frameCounter++
+        totalLatencyAccumulator += currentFrameLatencyMs
+
+        val currentTime = System.currentTimeMillis()
+
+        // Check if 1 second (1000ms) has passed
+        if (currentTime - lastStatTimestamp >= 1000) {
+            val fps = frameCounter
+            // Avoid division by zero
+            val avgLatency = if (frameCounter > 0) totalLatencyAccumulator / frameCounter else 0
+
+            // 1. Log to Console (Logcat)
+            Log.i("MODEL_PERFORMANCE", "Model: $model | FPS: $fps | Avg Latency: ${avgLatency}ms")
+
+            // 2. Save to CSV (Only if we are actually recording)
+            if (currentState == RecordingState.RECORDING) {
+                try {
+                    // Format: Timestamp, Model, FPS, Latency
+                    val csvLine = "$currentTime,$model,$fps,$avgLatency\n"
+
+                    // Append directly to the file
+                    perfStatsFile?.appendText(csvLine)
+
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error writing performance stats", e)
+                }
+            }
+
+            // Reset counters
+            frameCounter = 0
+            totalLatencyAccumulator = 0
+            lastStatTimestamp = currentTime
+        }
+    }
+
     /**
      * Sets the click listener for the main control button and defines its behavior based on the current state.
      * Output: Unit (Button listener setup)
@@ -236,7 +282,7 @@ class MainActivity : AppCompatActivity() {
                     // If pose was correct at the end of countdown
                     if (poseForScale != null && isFrontAnalysis) {
                         // Calculate normalization scale if front analysis is being performed
-                        if (model == DetectionModel.MEDIAPIPE) poseDetectorMLKit?.calculateScale(poseForScale as Pose)
+                        if (model == DetectionModel.MLKIT) poseDetectorMLKit?.calculateScale(poseForScale as Pose)
                     }
                     startRecording() // Proceed to recording
                 } else {
@@ -267,6 +313,10 @@ class MainActivity : AppCompatActivity() {
     private fun startRecording() {
         // Prepare CSV file path with timestamp and exercise type
         csvFile = File(filesDir, "keypoints_${System.currentTimeMillis()}_${exerciseType}_${model}.csv")
+
+        perfStatsFile = File(filesDir, "perf_stats_${System.currentTimeMillis()}_${exerciseType}_${model}.csv")
+        // Write the CSV Header immediately
+        perfStatsFile?.writeText("Timestamp_ms,Model,FPS,AvgLatency_ms\n")
 
         // Start saving CSV keypoints
         csvFile?.let { file ->
@@ -545,6 +595,8 @@ class MainActivity : AppCompatActivity() {
                 imageProxy.imageInfo.rotationDegrees
             )
 
+            val startTime = System.currentTimeMillis()
+
             // ML Kit Pose Detection
             when (model) {
                 DetectionModel.MEDIAPIPE -> {
@@ -570,6 +622,9 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
 
+                    val latency = System.currentTimeMillis() - startTime
+                    updatePerformanceStats(latency)
+
                     imageProxy.close() // Must close the ImageProxy when done with the frame
                 }
 
@@ -578,6 +633,9 @@ class MainActivity : AppCompatActivity() {
                         image,
                         exerciseType,
                         onSuccess = { pose ->
+                            val latency = System.currentTimeMillis() - startTime
+                            updatePerformanceStats(latency)
+
                             // Calculate rotated dimensions for correct overlay scaling
                             runOnUiThread {
                                 val rotatedWidth = if (imageProxy.imageInfo.rotationDegrees == 90 ||

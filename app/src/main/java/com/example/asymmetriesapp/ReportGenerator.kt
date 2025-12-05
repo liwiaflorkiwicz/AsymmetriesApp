@@ -243,6 +243,12 @@ class ReportGenerator : AppCompatActivity() {
         cardView.findViewById<TextView>(R.id.tvMinValue).text =
             "Min: %.1f°".format(stats.minAngle)
 
+        cardView.findViewById<TextView>(R.id.tvMeanValue).text =
+            "Mean: %.1f°".format(stats.meanAngle)
+
+        cardView.findViewById<TextView>(R.id.tvStdDev).text =
+            "Std Dev: %.1f°".format(stats.stdDev)
+
         // Squat analysis only needs min/max angle for range of motion
         if (angleType == "squat_angle") {
             cardView.findViewById<LinearLayout>(R.id.meanRow).visibility = View.GONE
